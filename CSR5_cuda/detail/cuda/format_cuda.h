@@ -176,8 +176,15 @@ void generate_partition_descriptor_s2_kernel(const uiT    *d_partition_pointer,
     volatile __shared__ uiT s_row_start_stop[ANONYMOUSLIB_THREAD_GROUP / ANONYMOUSLIB_CSR5_OMEGA + 1];
 
     if (threadIdx.x < ANONYMOUSLIB_THREAD_GROUP / ANONYMOUSLIB_CSR5_OMEGA + 1)
-        s_row_start_stop[threadIdx.x] = d_partition_pointer[par_id + threadIdx.x];
+    {
+        const int block_partition = blockIdx.x *
+            (ANONYMOUSLIB_THREAD_GROUP / ANONYMOUSLIB_CSR5_OMEGA) + threadIdx.x;
+        s_row_start_stop[threadIdx.x] = d_partition_pointer[min(block_partition, p)];
+    }
     __syncthreads();
+
+    if (par_id >= p - 1)
+        return;
 
     uiT row_start       = s_row_start_stop[bunch_id];
     bool with_empty_rows = (row_start >> 31) & 0x1;
@@ -248,10 +255,12 @@ void generate_partition_descriptor_s2_kernel(const uiT    *d_partition_pointer,
 
     // compute scansum_offset
     s_present[bunch_id * (ANONYMOUSLIB_CSR5_OMEGA + 1) + lane_id] = present;
+    __syncwarp();
     int next1 = lane_id + 1;
     if (present)
     {
-        while (!s_present[bunch_id * (ANONYMOUSLIB_CSR5_OMEGA + 1) + next1] && next1 < ANONYMOUSLIB_CSR5_OMEGA)
+        while (next1 < ANONYMOUSLIB_CSR5_OMEGA &&
+               !s_present[bunch_id * (ANONYMOUSLIB_CSR5_OMEGA + 1) + next1])
         {
             scansum_offset++;
             next1++;
@@ -324,9 +333,12 @@ int generate_partition_descriptor(const int           sigma,
     num_threads = ANONYMOUSLIB_THREAD_GROUP;
     num_blocks  = ceil ((double)(p-1) / (double)(num_threads / ANONYMOUSLIB_CSR5_OMEGA));
 
-    generate_partition_descriptor_s2_kernel<ANONYMOUSLIB_IT, ANONYMOUSLIB_UIT>
-            <<< num_blocks, num_threads >>>(partition_pointer, partition_descriptor, partition_descriptor_offset_pointer,
-                                            sigma, num_packet, bit_y_offset, bit_scansum_offset, p);
+    if (num_blocks > 0)
+    {
+        generate_partition_descriptor_s2_kernel<ANONYMOUSLIB_IT, ANONYMOUSLIB_UIT>
+                <<< num_blocks, num_threads >>>(partition_pointer, partition_descriptor, partition_descriptor_offset_pointer,
+                                                sigma, num_packet, bit_y_offset, bit_scansum_offset, p);
+    }
 
     ANONYMOUSLIB_IT num_offsets;
     checkCudaErrors(cudaMemcpy(&num_offsets, &partition_descriptor_offset_pointer[p], sizeof(ANONYMOUSLIB_IT),   cudaMemcpyDeviceToHost));
@@ -440,8 +452,8 @@ void generate_partition_descriptor_offset_partition(const iT           *d_row_po
 #if __CUDA_ARCH__ >= 350
     if (lane_id < 2)
         row_start = __ldg(&d_partition_pointer[par_id + lane_id]);
-    row_stop = __shfl(row_start, 1);
-    row_start = __shfl(row_start, 0);
+    row_stop = __shfl_sync(0xffffffffu, row_start, 1);
+    row_start = __shfl_sync(0xffffffffu, row_start, 0);
     row_stop &= 0x7FFFFFFF;
 #else
     volatile __shared__ uiT s_row_start_stop[ANONYMOUSLIB_THREAD_GROUP / ANONYMOUSLIB_CSR5_OMEGA + 1];
@@ -594,6 +606,8 @@ int aosoa_transpose(const int           sigma,
 {
     int num_threads = 128;
     int num_blocks = ceil((double)nnz / (double)(ANONYMOUSLIB_CSR5_OMEGA * sigma)) - 1;
+    if (num_blocks <= 0)
+        return ANONYMOUSLIB_SUCCESS;
 
     switch (sigma)
     {
