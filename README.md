@@ -17,6 +17,8 @@ Updates:
 &nbsp;&nbsp;&nbsp;(Jul 2016, avx2): Fixed a bug in processing small matrices. Thanks Jan Philipp Ecker!  
 &nbsp;&nbsp;&nbsp;(Apr 2016, cuda): Fixed a bug in timing. Thanks Shigang Li!  
   
+A small Matrix Market example matrix is provided at ``example.mtx`` in the repository root; from any version directory run ``./spmv ../example.mtx``.
+
 <br><hr>
 <h3>CPU (AVX2) version</h3>
 
@@ -24,7 +26,7 @@ Updates:
 
 1. Set environments for the Intel C/C++ Compilers. For example, use ``source /opt/intel/composer_xe_2015.1.133/bin/compilervars.sh intel64``,
 2. Run ``make``,
-3. Run ``./spmv example.mtx``.
+3. Run ``./spmv ../example.mtx``.
 
 - Tested environments
 
@@ -42,11 +44,11 @@ Updates:
 
 1. Set environments for the Intel C/C++ Compilers. For example, use ``source /opt/intel/composer_xe_2015.1.133/bin/compilervars.sh intel64``,
 2. Run ``make``,
-3. Run ``./spmv example.mtx``.
+3. Run ``./spmv ../example.mtx``.
 
 - Tested environments
 
-1. Intel Xeon Kinghts Landing Phi (KNL) 7210 in a host with CentOS 7.2 64-bit Linux installed.
+1. Intel Xeon Knights Landing Phi (KNL) 7210 in a host with CentOS 7.2 64-bit Linux installed.
 
 - Data type
 
@@ -59,7 +61,7 @@ Updates:
 
 1. Set CUDA path in the Makefile,
 2. Run ``make``,
-3. Run ``./spmv example.mtx``.
+3. Run ``./spmv ../example.mtx``.
 
 - Tested environments
 
@@ -77,7 +79,7 @@ Updates:
 
 1. Set OpenCL path in the Makefile,
 2. Run ``make``,
-3. Run ``./spmv example.mtx``.
+3. Run ``./spmv ../example.mtx``.
 
 - Tested environments
 
@@ -94,7 +96,7 @@ Updates:
 
 1. Set OpenCL path in the Makefile,
 2. Run ``make``,
-3. Run ``./spmv example.mtx``.
+3. Run ``./spmv ../example.mtx``.
 
 - Tested environments
 
@@ -112,7 +114,7 @@ Updates:
 
 1. Set environments for the Intel C/C++ Compilers. For example, use ``source /opt/intel/composer_xe_2015.1.133/bin/compilervars.sh intel64``,
 2. Run ``make``,
-3. Run ``./spmv example.mtx``.
+3. Run ``./spmv ../example.mtx``.
 
 - Tested environments
 
